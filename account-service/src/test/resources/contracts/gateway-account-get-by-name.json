@@ -1,0 +1,21 @@
+{
+  "connector": "API Gateway -> Account Service (HTTP, JSON)",
+  "consumer": "gateway",
+  "provider": "account-service",
+  "source": "AccountController.java (GET /{name}), Account.java, Saving.java, Item.java, gateway.yml (stripPrefix: false); supuesto derivado del código",
+  "request": { "method": "GET", "path": "/accounts/demo" },
+  "response": {
+    "status": 200,
+    "contentType": "application/json",
+    "requiredFields": { "name": "string", "lastSeen": "string", "note": "string", "saving": "object", "incomes": "array", "expenses": "array" },
+    "savingFields": { "amount": "number", "currency": "string", "interest": "number", "deposit": "boolean", "capitalization": "boolean" },
+    "example": {
+      "name": "demo",
+      "lastSeen": "2026-12-04T00:00:00.000+0000",
+      "note": "contract example",
+      "incomes": [ { "title": "Salary", "amount": 42000, "currency": "USD", "period": "YEAR", "icon": "wallet" } ],
+      "expenses": [ { "title": "Rent", "amount": 1300, "currency": "USD", "period": "MONTH", "icon": "home" } ],
+      "saving": { "amount": 5900, "currency": "USD", "interest": 3.32, "deposit": true, "capitalization": false }
+    }
+  }
+}
