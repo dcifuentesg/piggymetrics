@@ -1,0 +1,9 @@
+<configuration>
+	<!-- Salida legible para las suites de integración: sin el detalle DEBUG de Testcontainers y docker-java -->
+	<include resource="org/springframework/boot/logging/logback/base.xml"/>
+	<logger name="org.testcontainers" level="INFO"/>
+	<logger name="com.github.dockerjava" level="WARN"/>
+	<logger name="tc" level="INFO"/>
+	<logger name="org.mongodb.driver" level="WARN"/>
+	<root level="INFO"/>
+</configuration>
