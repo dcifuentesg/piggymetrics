@@ -17,11 +17,12 @@ import java.util.Map;
 
 /**
  * Imprime un veredicto (PASS / FAIL / SKIP) por cada prueba, con el ID de su caso de prueba,
- * y lo agrega a target/data-tier-verdicts.txt. Se registra en el perfil Maven "data-tier".
+ * y lo agrega al archivo de la propiedad "verdicts.file" (por defecto target/data-tier-verdicts.txt).
+ * Se registra en los perfiles Maven "data-tier" y "service-tier".
  */
 public class VerdictListener extends RunListener {
 
-	private static final Path OUTPUT = Paths.get("target", "data-tier-verdicts.txt");
+	private static final Path OUTPUT = Paths.get(System.getProperty("verdicts.file", "target/data-tier-verdicts.txt"));
 
 	private final Map<Description, String> outcome = Collections.synchronizedMap(new HashMap<>());
 

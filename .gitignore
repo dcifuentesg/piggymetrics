@@ -14,3 +14,7 @@ target/
 **/*.project
 **/*.classpath
 **/*.settings
+# Playwright (Entregable 03)
+node_modules/
+playwright-report/
+test-results/

@@ -1,0 +1,13 @@
+{
+  "name": "piggymetrics-e2e",
+  "private": true,
+  "description": "Entregable 03 - Verificación funcional a nivel de sistema (Playwright, caja negra)",
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
