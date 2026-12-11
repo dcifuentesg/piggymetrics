@@ -2,6 +2,14 @@ import { expect } from '@playwright/test';
 import { VALID_PASSWORD, uniqueUsername } from '../support/data.js';
 
 /**
+ * La interfaz descarta en silencio cualquier guardado que llegue menos de 1 800 ms después del anterior
+ * (main.js:316, `jsonDataSave = debounce(jsonDataSave, 1800)`, hallazgo H-06). Una persona necesita
+ * más tiempo que eso entre una acción y otra; la automatización no. Para verificar la funcionalidad
+ * (y no ese defecto, que tiene su propia prueba) las acciones que guardan respetan esa ventana.
+ */
+export const SAVE_WINDOW_MS = 1800;
+
+/**
  * Page Object de la interfaz web de PiggyMetrics (sección 4.1).
  *
  * Reúne las acciones y localizadores de las cuatro pantallas: acceso (login/registro),
@@ -23,6 +31,11 @@ export class PiggyMetricsApp {
       await dialog.accept();
     });
     page.on('pageerror', (error) => this.pageErrors.push(error.message));
+    this.lastSaveAt = 0;
+    this.pacing = true;
+    page.on('request', (request) => {
+      if (request.method() === 'PUT' && request.url().endsWith('/accounts/current')) this.lastSaveAt = Date.now();
+    });
 
     // Pantalla de acceso
     this.loginInput = page.locator('#frontloginform');
@@ -69,8 +82,11 @@ export class PiggyMetricsApp {
     this.backToGreeting = page.locator('#logoclickplace');
 
     // Pantalla de estadísticas
+    // La interfaz alterna entre la estructura de gastos (visible por defecto) y la de ingresos (al pasar
+    // el cursor); ambas están en la página, así que se leen sin exigir que estén a la vista.
     this.incomesSummary = page.locator('#incomes-lines-container .lines-title');
     this.expensesSummary = page.locator('#expenses-lines-container .lines-title');
+    this.spareValue = page.locator('#outer-circle-value');
   }
 
   // ------------------------------------------------------------------ acceso
@@ -188,6 +204,13 @@ export class PiggyMetricsApp {
 
   // ------------------------------------------------------------------ ingresos y gastos
 
+  /** Ritmo de una persona: no dispara otro guardado dentro de la ventana en que la interfaz lo descartaría. */
+  async respectSaveWindow() {
+    if (!this.pacing) return;
+    const remaining = this.lastSaveAt + SAVE_WINDOW_MS + 100 - Date.now();
+    if (remaining > 0) await this.page.waitForTimeout(remaining);
+  }
+
   /** Espera la respuesta del guardado automático (PUT accounts/current) que dispara una acción. */
   waitForAccountSave() {
     return this.page.waitForResponse(
@@ -212,6 +235,7 @@ export class PiggyMetricsApp {
   async addItem(kind, title, amount) {
     await this.openItemModal(kind);
     await this.fillItemModal(title, amount);
+    await this.respectSaveWindow();
     const saved = this.waitForAccountSave();
     await this.modalSave.click();
     expect((await saved).ok(), 'el servidor debe aceptar el guardado').toBe(true);
@@ -256,6 +280,7 @@ export class PiggyMetricsApp {
 
   /** Botón "Save" de la configuración: guarda y abre las estadísticas. */
   async saveAndOpenStatistics() {
+    await this.respectSaveWindow();
     const saved = this.waitForAccountSave();
     await this.saveButton.click();
     expect((await saved).ok(), 'el servidor debe aceptar el guardado').toBe(true);
@@ -263,9 +288,19 @@ export class PiggyMetricsApp {
 
   /** Total mensual que muestra el panel de estadísticas, p. ej. "Incomes structure (1 000/Month)". */
   async monthlyTotal(summary) {
-    await expect(summary).toBeVisible();
+    await expect(summary).toContainText('/Month');
     const text = await summary.textContent();
     const match = text.match(/\(([^/]*)\//);
-    return { text: text.trim(), value: match ? Number(match[1].replace(/\s/g, '')) : NaN };
+    // El paréntesis trae monto y moneda, p. ej. "(1 000 USD /Month)": se conservan solo los dígitos.
+    const digits = match ? match[1].replace(/[^\d.-]/g, '') : '';
+    return { text: text.trim().replace(/\s+/g, ' '), value: digits === '' ? NaN : Number(digits) };
+  }
+
+  /** "Spare" (ingresos − gastos por mes) que muestra el círculo principal de las estadísticas. */
+  async spareMonthly() {
+    await expect(this.spareValue).toBeVisible();
+    await expect(this.spareValue).not.toHaveText('');
+    const text = (await this.spareValue.textContent()).trim();
+    return { text, value: Number(text.replace(/\s/g, '')) };
   }
 }
