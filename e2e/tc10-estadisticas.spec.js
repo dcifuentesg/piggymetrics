@@ -19,6 +19,7 @@ test('TC-10 las estadísticas reflejan los ingresos y gastos registrados', async
   test.info().annotations.push({ type: 'panel', description: `${incomes.text} | ${expenses.text}` });
 
   expect(app.dialogs, 'el flujo no debe mostrar errores').toEqual([]);
+  expect(app.pageErrors, 'sin errores de JavaScript').toEqual([]);
   expect(incomes.value, `ingresos mostrados: "${incomes.text}"`).toBe(1000);
   expect(expenses.value, `gastos mostrados: "${expenses.text}"`).toBe(300);
 });

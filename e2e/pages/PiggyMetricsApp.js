@@ -17,10 +17,12 @@ export class PiggyMetricsApp {
   constructor(page) {
     this.page = page;
     this.dialogs = [];
+    this.pageErrors = [];
     page.on('dialog', async (dialog) => {
       this.dialogs.push(dialog.message());
       await dialog.accept();
     });
+    page.on('pageerror', (error) => this.pageErrors.push(error.message));
 
     // Pantalla de acceso
     this.loginInput = page.locator('#frontloginform');
@@ -43,7 +45,9 @@ export class PiggyMetricsApp {
     this.logoutButton = page.locator('#minus');
 
     // Pantalla de configuración
-    this.settingsPage = page.locator('#settingspage');
+    // El contenedor #settingspage mide 0×0 (sus hijos tienen posición absoluta) y Playwright lo
+    // considera oculto; la columna de ahorros sí tiene tamaño y solo existe en esta pantalla.
+    this.settingsPage = page.locator('#settingspage #savings');
     this.incomesColumn = page.locator('#incomes');
     this.expensesColumn = page.locator('#expenses');
     this.savingsColumn = page.locator('#savings');
@@ -56,8 +60,11 @@ export class PiggyMetricsApp {
     this.modalClose = page.locator('#add-modal .modal-close');
     this.savingsValue = page.locator('#savingsvalue');
     this.interestValue = page.locator('#percentvalue');
+    // Los checkbox reales están ocultos (display: none); lo que la persona ve y pulsa es su interruptor.
     this.depositToggle = page.locator('#deposit');
     this.capitalizationToggle = page.locator('#capitalization');
+    this.depositSwitch = page.locator('#deposit + label.button');
+    this.capitalizationSwitch = page.locator('#capitalization + label.button');
     this.saveButton = page.locator('#savebutton');
     this.backToGreeting = page.locator('#logoclickplace');
 
@@ -235,14 +242,16 @@ export class PiggyMetricsApp {
 
   async setDeposit(checked) {
     if ((await this.depositToggle.isChecked()) !== checked) {
-      await this.depositToggle.click();
+      await this.depositSwitch.click();
     }
+    await expect(this.depositToggle).toBeChecked({ checked });
   }
 
   async setCapitalization(checked) {
     if ((await this.capitalizationToggle.isChecked()) !== checked) {
-      await this.capitalizationToggle.click();
+      await this.capitalizationSwitch.click();
     }
+    await expect(this.capitalizationToggle).toBeChecked({ checked });
   }
 
   /** Botón "Save" de la configuración: guarda y abre las estadísticas. */

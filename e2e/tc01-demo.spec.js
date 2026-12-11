@@ -15,4 +15,5 @@ test('TC-01 la cuenta demo muestra ingresos, gastos y ahorros', async ({ app }) 
   expect(await app.numericValue(app.savingsValue), 'monto de ahorro de la demo').toBeGreaterThan(0);
 
   expect(app.dialogs, 'la demo no debe mostrar mensajes de error').toEqual([]);
+  expect(app.pageErrors, 'la interfaz no debe tener errores de JavaScript').toEqual([]);
 });
